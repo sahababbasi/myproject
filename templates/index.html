@@ -1,0 +1,604 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="UTF-8" />
+    <title>پنل اصلی - Auto Hyundai</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH" crossorigin="anonymous">
+    <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <style>
+        @import url('https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-Variable-font-face.css');
+        body {
+            font-family: 'Vazirmatn', sans-serif;
+            background-color: #f3f4f6; /* bg-gray-100 */
+        }
+        /* استایل‌های سایدبار و کارت‌ها که با Tailwind تداخل دارند */
+        .sidebar-item {
+            display: flex;
+            align-items: center;
+            padding: 0.75rem 1rem;
+            margin-bottom: 0.5rem;
+            border-radius: 0.5rem;
+            transition: background-color 0.2s;
+            font-weight: bold;
+        }
+        .sidebar-item:hover {
+            background-color: #4f46e5; /* indigo-600 */
+        }
+        .sidebar-icon {
+            margin-left: 0.75rem; /* فاصله به چپ برای RTL */
+            width: 1.25rem;
+            text-align: center;
+        }
+        .result-card {
+            padding: 1rem;
+            border-radius: 0.75rem;
+            margin-bottom: 1rem;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+
+        /* استایل جدید برای دکمه‌های کاتالوگ (کوچک و شبیه ابزارها) */
+        .catalog-btn-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 0.75rem 0.5rem; /* پدینگ کوچکتر */
+            border-radius: 0.5rem;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -2px rgba(0, 0, 0, 0.06); /* Shadow-md */
+            transition: transform 0.2s, background-color 0.2s;
+            text-align: center;
+            font-size: 0.85rem; /* فونت کوچکتر */
+            font-weight: 600;
+            color: white;
+            min-height: 60px; /* حداقل ارتفاع برای تراز بهتر */
+        }
+        .catalog-btn-item:hover {
+            transform: scale(1.05);
+            color: white;
+        }
+        /* استایل ماشین حساب (بدون تغییر) */
+        .calculator-modal {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            z-index: 1000;
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
+            width: 300px;
+        }
+        .calculator-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 10px;
+        }
+        .calc-button {
+            background-color: #f3f4f6;
+            border: 1px solid #d1d5db;
+            padding: 15px;
+            font-size: 1.2rem;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: background-color 0.1s;
+        }
+        .calc-button:hover {
+            background-color: #e5e7eb;
+        }
+        .calc-output {
+            background-color: #2c3e50;
+            color: white;
+            grid-column: 1 / -1;
+            padding: 15px;
+            text-align: right;
+            font-size: 2rem;
+            border-radius: 5px;
+            margin-bottom: 10px;
+            word-wrap: break-word;
+            word-break: break-all;
+        }
+    </style>
+</head>
+<body class="bg-gray-100 min-h-screen flex" dir="rtl">
+    
+    <div class="w-72 bg-indigo-700 text-white shadow-2xl flex flex-col fixed top-0 right-0 h-full z-20">
+        
+        <div class="p-6 border-b border-indigo-600">
+            <h1 class="text-3xl font-extrabold mb-1"><span class="text-red-300">Auto</span> <span class="text-white">Hyundai</span></h1>
+            <p class="text-sm text-indigo-200">خوش آمدید: <span class="font-bold text-white">{{ username }}</span></p>
+        </div>
+
+        <div class="p-6 border-b border-indigo-600">
+            <p id="currentDateJalali" class="text-lg font-bold text-yellow-300"></p>
+            <p id="currentDateGregorian" class="text-sm font-medium text-indigo-200 mt-1"></p>
+        </div>
+        
+        <nav class="p-6 flex-grow overflow-y-auto">
+            <a href="/" class="sidebar-item bg-indigo-600 text-white hover:bg-indigo-600/70">
+                <span class="sidebar-icon">🏠</span>
+                صفحه اصلی (جستجو)
+            </a>
+            <div class="mt-4 border-t border-indigo-600 pt-4">
+                <p class="text-sm font-semibold mb-2 text-indigo-300">عملیات اصلی</p>
+                <div class="space-y-2"> 
+                    <a href="/add-customer" class="sidebar-item hover:bg-indigo-600">
+                        <span class="sidebar-icon">🧾</span>
+                        ثبت مشتری
+                    </a>
+                    <a href="/add-inventory" class="sidebar-item hover:bg-indigo-600">
+                        <span class="sidebar-icon">➕</span>
+                        افزودن قطعه
+                    </a>
+                    <a href="/add-inquiry" class="sidebar-item hover:bg-indigo-600">
+                        <span class="sidebar-icon">📋</span>
+                        استعلام
+                    </a>
+                    <a href="/add-invoice" class="sidebar-item hover:bg-indigo-600">
+                        <span class="sidebar-icon">💵</span>
+                        ثبت فاکتور
+                    </a>
+                </div>
+            </div>
+
+            {% if is_special_user %}
+            <div class="mt-6 border-t border-yellow-500 pt-4">
+                <p class="text-sm font-semibold mb-2 text-yellow-300">عملیات بانکی</p>
+                <div class="space-y-2">
+                    <a href="#" target="_blank" class="sidebar-item bg-yellow-600 text-white hover:bg-yellow-700/70">
+                        <span class="sidebar-icon">🏦</span> اینترنت بانک ملت
+                    </a>
+                    <a href="#" target="_blank" class="sidebar-item bg-yellow-600 text-white hover:bg-yellow-700/70">
+                        <span class="sidebar-icon">🏦</span> اینترنت بانک سامان
+                    </a>
+                    <a href="#" target="_blank" class="sidebar-item bg-yellow-600 text-white hover:bg-yellow-700/70">
+                        <span class="sidebar-icon">🏦</span> اینترنت بانک کشاورزی
+                    </a>
+                    <a href="#" target="_blank" class="sidebar-item bg-yellow-600 text-white hover:bg-yellow-700/70">
+                        <span class="sidebar-icon">🏦</span> اینترنت بانک مهر
+                    </a>
+                    <a href="#" target="_blank" class="sidebar-item bg-yellow-600 text-white hover:bg-yellow-700/70">
+                        <span class="sidebar-icon">🏦</span> اینترنت بانک تجارت
+                    </a>
+                    <a href="#" target="_blank" class="sidebar-item bg-yellow-600 text-white hover:bg-yellow-700/70">
+                        <span class="sidebar-icon">🏦</span> اینترنت بانک ملی
+                    </a>
+                </div>
+            </div>
+            {% endif %}
+
+        </nav>
+
+        <div class="p-6 border-t border-indigo-600">
+            <a href="/logout" class="sidebar-item bg-red-600 text-white hover:bg-red-700/70">
+                <span class="sidebar-icon">🚪</span>
+                خروج از حساب
+            </a>
+        </div>
+    </div>
+    <div class="flex-grow pt-8 pb-16 pr-80 px-8"> 
+        
+        <div class="mb-8" id="reference-catalogs-buttons">
+            <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-3">
+                
+                <a href="{{ url_for('static', filename='files/wiper_blades.pdf') }}" target="_blank" class="catalog-btn-item bg-blue-600 hover:bg-blue-700">
+                    <i class="fas fa-cog text-xl mb-1"></i>
+                    تیغه برف پاک کن
+                </a>
+                
+                <a href="{{ url_for('static', filename='files/kia_oils.pdf') }}" target="_blank" class="catalog-btn-item bg-green-600 hover:bg-green-700">
+                    <i class="fas fa-oil-can text-xl mb-1"></i>
+                    روغن‌های کیا
+                </a>
+                
+                <a href="{{ url_for('static', filename='files/hyundai_oils.pdf') }}" target="_blank" class="catalog-btn-item bg-yellow-600 hover:bg-yellow-700">
+                    <i class="fas fa-oil-can text-xl mb-1"></i>
+                    روغن‌های هیوندای
+                </a>
+                
+                <a href="{{ url_for('static', filename='files/brake_pads.pdf') }}" target="_blank" class="catalog-btn-item bg-indigo-600 hover:bg-indigo-700">
+                    <i class="fas fa-cog text-xl mb-1"></i>
+                    لنت ترمز
+                </a>
+                
+                <a href="{{ url_for('static', filename='files/shasi_hyundai.pdf') }}" target="_blank" class="catalog-btn-item bg-red-600 hover:bg-red-700">
+                    <i class="fas fa-car-side text-xl mb-1"></i>
+                    شاسی هیوندای
+                </a>
+                
+                <a href="{{ url_for('static', filename='files/shasi_kia.pdf') }}" target="_blank" class="catalog-btn-item bg-purple-600 hover:bg-purple-700">
+                    <i class="fas fa-car-side text-xl mb-1"></i>
+                    شاسی کیا
+                </a>
+                
+                <a href="{{ url_for('static', filename='files/phone_book.pdf') }}" target="_blank" class="catalog-btn-item bg-gray-600 hover:bg-gray-700">
+                    <i class="fas fa-address-book text-xl mb-1"></i>
+                    دفترچه تلفن
+                </a>
+                
+            </div>
+        </div>
+        <div class="mb-10 pt-4 border-t border-gray-300">
+            <h3 class="text-xl font-bold mb-4 text-gray-800">ابزارهای کمکی</h3>
+            
+            <div class="grid grid-cols-4 gap-4">
+                
+                <a href="https://partsouq.com/" target="_blank" class="flex flex-col items-center justify-center p-3 bg-gray-700 text-white rounded-lg shadow-md hover:bg-gray-800 transition-transform transform hover:scale-105">
+                    <i class="fas fa-cog text-xl mb-1"></i> 
+                    <span class="font-bold text-sm">جستجو در Partsouq</span>
+                    <span class="text-xs text-gray-400">تب جدید</span>
+                </a>
+
+                <a href="https://www.google.com/search?q=" target="_blank" class="flex flex-col items-center justify-center p-3 bg-red-600 text-white rounded-lg shadow-md hover:bg-red-700 transition-transform transform hover:scale-105">
+                    <i class="fab fa-google text-xl mb-1"></i>
+                    <span class="font-bold text-sm">جستجو در گوگل</span>
+                    <span class="text-xs text-red-300">تب جدید</span>
+                </a>
+                
+                <button onclick="openCalculator()" class="flex flex-col items-center justify-center p-3 bg-green-600 text-white rounded-lg shadow-md hover:bg-green-700 transition-transform transform hover:scale-105">
+                    <i class="fas fa-calculator text-xl mb-1"></i>
+                    <span class="font-bold text-sm">ماشین حساب</span>
+                    <span class="text-xs text-green-300">پنجره جدید</span>
+                </button>
+                
+                <a href="https://alanchand.com/" target="_blank" class="flex flex-col items-center justify-center p-3 bg-yellow-500 text-gray-800 rounded-lg shadow-md hover:bg-yellow-600 transition-transform transform hover:scale-105">
+                    <i class="fas fa-money-bill-wave text-xl mb-1"></i>
+                    <span class="font-bold text-sm">قیمت روز دلار و طلا</span>
+                    <span class="text-xs text-gray-700">لینک مرجع</span>
+                </a>
+            </div>
+        </div>
+        <div class="flex space-x-4 w-full mb-8 pt-4 border-t border-gray-300" dir="rtl"> 
+            
+            <div id="partSearchSection" class="relative w-1/3 flex flex-col">
+                <h3 class="text-lg font-bold mb-1 text-gray-700 text-right">جستجوی کد فنی (موجودی و استعلام)</h3>
+                <div class="flex">
+                    <input id="searchPartBox" type="text" placeholder="کد فنی..." class="flex-grow p-3 text-lg rounded-r-xl border border-gray-300 focus:outline-none focus:border-blue-500" />
+                    <button
+                        onclick="doPartSearch()"
+                        class="flex items-center px-4 text-white bg-blue-600 rounded-l-xl hover:bg-blue-700 transform transition-transform duration-200 hover:scale-105"
+                        aria-label="جستجو کد فنی"
+                    >
+                        🔍
+                    </button>
+                </div>
+            </div>
+
+            <div class="w-2/3 flex flex-col">
+                <div class="flex space-x-4">
+                    <div id="customerSearchSection" class="relative w-1/2 flex flex-col">
+                        <h3 class="text-lg font-bold mb-1 text-gray-700 text-right">جستجوی مشتری</h3>
+                        <div class="flex">
+                            <input id="searchCustomerBox" type="text" placeholder="نام یا تماس مشتری..." class="flex-grow p-3 text-lg rounded-r-xl border border-gray-300 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                            <button
+                                onclick="doCustomerSearch()"
+                                class="flex items-center px-4 text-white bg-indigo-600 rounded-l-xl hover:bg-indigo-700 transform transition-transform duration-200 hover:scale-105"
+                                aria-label="جستجو مشتری"
+                            >
+                                👤
+                            </button>
+                        </div>
+                    </div>
+                    <div id="invoiceSearchSection" class="relative w-1/2 flex flex-col">
+                        <h3 class="text-lg font-bold mb-1 text-gray-700 text-right">جستجوی فاکتور</h3>
+                        <div class="flex">
+                            <input id="searchInvoiceBox" type="text" placeholder="نام، تماس یا شماره فاکتور..." class="flex-grow p-3 text-lg rounded-r-xl border border-gray-300 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                            <button
+                                onclick="doInvoiceSearch()"
+                                class="flex items-center px-4 text-white bg-indigo-600 rounded-l-xl hover:bg-indigo-700 transform transition-transform duration-200 hover:scale-105"
+                                aria-label="جستجو فاکتور"
+                            >
+                                🔍
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+        </div>
+        
+        <div class="flex space-x-4 w-full mt-4" dir="rtl"> 
+            <div id="partResultsContainer" class="w-1/3 flex space-x-4 flex-col md:flex-row" dir="rtl">
+                <div id="inventoryResults" class="w-full md:w-1/2 space-y-4"></div>
+                <div id="inquiriesResults" class="w-full md:w-1/2 space-y-4"></div>
+            </div>
+            
+            <div class="w-2/3 flex space-x-4">
+                <div id="customerResults" class="w-1/2 space-y-4"></div>
+                <div id="invoiceResults" class="w-1/2 space-y-4"></div>
+            </div>
+        </div>
+
+    </div>
+    <div id="calculatorModal" class="hidden fixed inset-0 bg-gray-900 bg-opacity-50 flex items-center justify-center z-50">
+        <div class="calculator-modal">
+            <div class="flex justify-between items-center mb-3">
+                <h3 class="text-xl font-bold text-gray-700">ماشین حساب</h3>
+                <button onclick="closeCalculator()" class="text-red-500 hover:text-red-700 text-2xl font-bold">&times;</button>
+            </div>
+            <div id="calc-output" class="calc-output">0</div>
+            <div class="calculator-grid">
+                <button class="calc-button bg-red-500 text-white" onclick="clearCalculator()">AC</button>
+                <button class="calc-button" onclick="appendInput('(')">(</button>
+                <button class="calc-button" onclick="appendInput(')')">)</button>
+                <button class="calc-button bg-gray-400" onclick="appendInput('/')">÷</button>
+
+                <button class="calc-button" onclick="appendInput('7')">7</button>
+                <button class="calc-button" onclick="appendInput('8')">8</button>
+                <button class="calc-button" onclick="appendInput('9')">9</button>
+                <button class="calc-button bg-gray-400" onclick="appendInput('*')">×</button>
+
+                <button class="calc-button" onclick="appendInput('4')">4</button>
+                <button class="calc-button" onclick="appendInput('5')">5</button>
+                <button class="calc-button" onclick="appendInput('6')">6</button>
+                <button class="calc-button bg-gray-400" onclick="appendInput('-')">-</button>
+
+                <button class="calc-button" onclick="appendInput('1')">1</button>
+                <button class="calc-button" onclick="appendInput('2')">2</button>
+                <button class="calc-button" onclick="appendInput('3')">3</button>
+                <button class="calc-button bg-gray-400" onclick="appendInput('+')">+</button>
+
+                <button class="calc-button" onclick="appendInput('0')">0</button>
+                <button class="calc-button" onclick="appendInput('.')">.</button>
+                <button class="calc-button bg-yellow-500 text-white col-span-2" onclick="calculateResult()">=</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- توابع تاریخ ---
+        function updateClock() {
+            const now = new Date();
+            
+            // تاریخ میلادی
+            const yearG = now.getFullYear();
+            const monthG = (now.getMonth() + 1).toString().padStart(2, '0');
+            const dayG = now.getDate().toString().padStart(2, '0');
+            const hour = now.getHours().toString().padStart(2, '0');
+            const minute = now.getMinutes().toString().padStart(2, '0');
+            const second = now.getSeconds().toString().padStart(2, '0');
+            document.getElementById('currentDateGregorian').textContent = `${yearG}/${monthG}/${dayG} ${hour}:${minute}:${second}`;
+            
+            // تاریخ شمسی 
+            const dateJalali = now.toLocaleDateString('fa-IR', { year: 'numeric', month: 'long', day: 'numeric', weekday: 'long' });
+            document.getElementById('currentDateJalali').textContent = dateJalali;
+        }
+
+        // --- منطق ماشین حساب ---
+        let currentInput = '';
+
+        function openCalculator() {
+            document.getElementById('calculatorModal').classList.remove('hidden');
+            clearCalculator();
+        }
+
+        function closeCalculator() {
+            document.getElementById('calculatorModal').classList.add('hidden');
+        }
+
+        function clearCalculator() {
+            currentInput = '';
+            document.getElementById('calc-output').textContent = '0';
+        }
+
+        function appendInput(value) {
+            currentInput += value;
+            document.getElementById('calc-output').textContent = currentInput;
+        }
+
+        function calculateResult() {
+            try {
+                let expression = currentInput.replace(/÷/g, '/').replace(/×/g, '*');
+                let result = eval(expression);
+                currentInput = result.toString();
+                document.getElementById('calc-output').textContent = result.toLocaleString('fa-IR', { maximumFractionDigits: 4 });
+            } catch (error) {
+                document.getElementById('calc-output').textContent = 'خطا';
+                currentInput = '';
+            }
+        }
+        
+        // --- توابع جستجو (بدون تغییر) ---
+        
+        const customerFieldNames = {
+            'نام مشتری': 'نام مشتری', 'شماره تماس': 'شماره تماس', 'مدل ماشین': 'مدل خودرو', 
+            'قطعه درخواستی': 'قطعه درخواستی', 'کد فنی مرتبط': 'کد فنی مرتبط', 
+            'وضعیت معامله': 'نتیجه', 'تاریخ پیگیری': 'تاریخ پیگیری', 
+            'سایت مرجع': 'نحوه ارتباط', 'توضیحات تکمیلی': 'توضیحات تکمیلی',
+            'ثبت‌کننده': 'ثبت‌کننده', 'تاریخ ثبت': 'تاریخ ثبت سیستمی'
+        };
+        const invoiceFieldNames = {
+            'شماره فاکتور': 'شماره فاکتور', 'تاریخ': 'تاریخ فروش', 'نام مشتری': 'نام مشتری', 
+            'شماره تماس': 'شماره تماس', 'آدرس': 'آدرس', 'قیمت کل': 'قیمت کل', 
+            'توضیحات': 'توضیحات فاکتور', 'ثبت‌کننده': 'ثبت‌کننده', 'تاریخ ثبت سیستمی': 'تاریخ ثبت سیستمی'
+        };
+
+        function clearAllResults() {
+            document.getElementById('inquiriesResults').innerHTML = '';
+            document.getElementById('inventoryResults').innerHTML = '';
+            document.getElementById('customerResults').innerHTML = '';
+            document.getElementById('invoiceResults').innerHTML = '';
+        }
+
+        async function doCustomerSearch() {
+            const query = document.getElementById('searchCustomerBox').value;
+            const customerContainer = document.getElementById('customerResults');
+            
+            clearAllResults();
+            customerContainer.innerHTML = '<p class="text-center text-gray-500 text-lg">در حال جستجو...</p>';
+            
+            const res = await fetch('/search-customer', { 
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ query: query })
+            });
+
+            if (res.status === 401) { alert('لطفاً برای جستجو مجدداً وارد شوید.'); window.location.href = '/login'; return; }
+
+            const data = await res.json();
+            customerContainer.innerHTML = '';
+            
+            if (data.customers && data.customers.length > 0) {
+                customerContainer.innerHTML += `<h3 class="text-xl font-bold mb-4 text-indigo-700">👤 نتایج مشتریان (${data.customers.length} مورد)</h3>`;
+                
+                data.customers.forEach(item => {
+                    let html = `<div class="result-card bg-indigo-100 border border-indigo-400 text-lg">`;
+                    for (const key in item) {
+                        if (item.hasOwnProperty(key) && item[key]) {
+                            const persianName = customerFieldNames[key] || key;
+                            html += `<p><strong>${persianName}:</strong> ${item[key]}</p>`;
+                        }
+                    }
+                    html += `</div>`;
+                    customerContainer.innerHTML += html;
+                });
+            } else {
+                customerContainer.innerHTML = '<p class="text-center text-gray-500 text-lg">مشتری با این مشخصات یافت نشد.</p>';
+            }
+        }
+        
+        async function doPartSearch() {
+            const code = document.getElementById('searchPartBox').value;
+            const inquiriesContainer = document.getElementById('inquiriesResults');
+            const inventoryContainer = document.getElementById('inventoryResults');
+
+            clearAllResults();
+            inquiriesContainer.innerHTML = '<p class="text-center text-gray-500 text-sm">...</p>';
+            inventoryContainer.innerHTML = '<p class="text-center text-gray-500 text-sm">...</p>';
+
+            const res = await fetch('/search-part', { 
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ code: code })
+            });
+            
+            if (res.status === 401) { alert('لطفاً برای جستجو مجدداً وارد شوید.'); window.location.href = '/login'; return; }
+
+            const data = await res.json();
+            inquiriesContainer.innerHTML = '';
+            inventoryContainer.innerHTML = '';
+            
+            // --- نتایج موجودی ---
+            if (data.inventory && data.inventory.length > 0) {
+                inventoryContainer.innerHTML += `<h3 class="text-xl font-bold mb-4 text-blue-700">📦 موجودی انبار</h3>`;
+                data.inventory.forEach(item => {
+                    // قیمت خرید در سمت پایتون محاسبه شده، اما حداقل قیمت فروش با 25% سود محاسبه شده در جاوااسکریپت نمایش داده می‌شود
+                    const purchasePrice = parseFloat(String(item['قیمت خرید']).replace(/,/g, '').replace(/٬/g, '')) || 0;
+                    const minSalePrice = Math.round(purchasePrice * 1.25);
+                    const formattedPurchasePrice = purchasePrice.toLocaleString('fa-IR');
+                    const formattedMinSalePrice = isNaN(minSalePrice) ? 'نامشخص' : minSalePrice.toLocaleString('fa-IR');
+                    
+                    inventoryContainer.innerHTML += `
+                        <div class="result-card bg-blue-100 border border-blue-400 text-lg">
+                            <p><strong>کد فنی:</strong> ${item['کد فنی']}</p>
+                            <p><strong>اصالت:</strong> ${item['اصالت']}</p>
+                            <p><strong>تعداد:</strong> ${item['تعداد']}</p>
+                            <p><strong>قیمت خرید:</strong> ${formattedPurchasePrice}</p>
+                            <p><strong>حداقل قیمت فروش:</strong> ${formattedMinSalePrice}</p>
+                            <p><strong>مکان:</strong> ${item['مکان']}</p>
+                            <p><strong>مالک:</strong> ${item['مالک']}</p>
+                            <p><strong>توضیحات:</strong> ${item['توضیحات']}</p>
+                        </div>
+                    `;
+                });
+            } else {
+                 inventoryContainer.innerHTML = '<p class="text-center text-gray-500 text-lg">موجودی یافت نشد.</p>';
+            }
+            
+            // --- نتایج استعلام‌ها ---
+            if (data.inquiries && data.inquiries.length > 0) {
+                inquiriesContainer.innerHTML += `<h3 class="text-xl font-bold mb-4 text-yellow-700">📑 استعلام‌ها</h3>`;
+                data.inquiries.forEach(item => {
+                    inquiriesContainer.innerHTML += `
+                        <div class="result-card bg-yellow-100 border border-yellow-400 text-lg">
+                            <p><strong>کد فنی:</strong> ${item['کد فنی']}</p>
+                            <p><strong>تاریخ:</strong> ${item['تاریخ']}</p>
+                            <p><strong>فروشنده:</strong> ${item['فروشنده']}</p>
+                            <p><strong>قیمت:</strong> ${item['قیمت']}</p>
+                            <p><strong>برند:</strong> ${item['برند']}</p>
+                            <p><strong>ثبت‌کننده:</strong> ${item['ثبت‌کننده']}</p>
+                        </div>
+                    `;
+                });
+            } else {
+                 inquiriesContainer.innerHTML = '<p class="text-center text-gray-500 text-lg">استعلامی یافت نشد.</p>';
+            }
+        }
+        
+        async function doInvoiceSearch() {
+            const query = document.getElementById('searchInvoiceBox').value;
+            const invoiceContainer = document.getElementById('invoiceResults');
+            
+            clearAllResults();
+            invoiceContainer.innerHTML = '<p class="text-center text-gray-500 text-lg">در حال جستجو...</p>';
+            
+            const res = await fetch('/search-invoice', { 
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ query: query })
+            });
+
+            if (res.status === 401) { alert('لطفاً برای جستجو مجدداً وارد شوید.'); window.location.href = '/login'; return; }
+
+            const data = await res.json();
+            invoiceContainer.innerHTML = '';
+            
+            if (data.invoices && data.invoices.length > 0) {
+                invoiceContainer.innerHTML += `<h3 class="text-xl font-bold mb-4 text-indigo-700">📑 نتایج فاکتورها (${data.invoices.length} مورد)</h3>`;
+                
+                data.invoices.forEach(item => {
+                    let html = `<div class="result-card bg-indigo-100 border border-indigo-400 text-lg">`;
+                    
+                    html += `<p><strong>${invoiceFieldNames['شماره فاکتور']}:</strong> ${item['شماره فاکتور']}</p>`;
+                    html += `<p><strong>${invoiceFieldNames['تاریخ']}:</strong> ${item['تاریخ']}</p>`;
+                    html += `<p><strong>${invoiceFieldNames['نام مشتری']}:</strong> ${item['نام مشتری']}</p>`;
+                    html += `<p><strong>${invoiceFieldNames['قیمت کل']}:</strong> ${parseFloat(item['قیمت کل']).toLocaleString('fa-IR')} تومان</p>`;
+                    
+                    if (item['اقلام فاکتور']) {
+                        try {
+                            const items = JSON.parse(item['اقلام فاکتور']);
+                            if (items.length > 0) {
+                                html += `<h4 class="font-bold mt-3 mb-1 text-sm text-indigo-800">اقلام:</h4>`;
+                                html += `<table class="w-full text-sm border border-indigo-300">`;
+                                items.forEach(i => {
+                                    const total = parseInt(i.total.replace(/,/g, '').replace(/٬/g, '')) || 0;
+                                    html += `<tr>
+                                        <td class="p-1 border-b"><strong>${i.description}</strong></td>
+                                        <td class="p-1 border-b text-center">${i.quantity} عدد</td>
+                                        <td class="p-1 border-b text-left">${total.toLocaleString('fa-IR')}</td>
+                                    </tr>`;
+                                });
+                                html += `</table>`;
+                            }
+                        } catch (e) {
+                            html += `<p class="text-red-500 text-sm">خطا در نمایش اقلام</p>`;
+                        }
+                    }
+                    
+                    if(item['آدرس'] && item['آدرس'] !== '') {
+                        html += `<p class="mt-2"><strong>${invoiceFieldNames['آدرس']}:</strong> ${item['آدرس']}</p>`;
+                    }
+                    if(item['توضیحات'] && item['توضیحات'] !== '') {
+                        html += `<p><strong>${invoiceFieldNames['توضیحات']}:</strong> ${item['توضیحات']}</p>`;
+                    }
+
+                    html += `</div>`;
+                    invoiceContainer.innerHTML += html;
+                });
+            } else {
+                invoiceContainer.innerHTML = '<p class="text-center text-gray-500 text-lg">فاکتوری با این مشخصات یافت نشد.</p>';
+            }
+        }
+
+        // --- اجرای اولیه ---
+        updateClock();
+        setInterval(updateClock, 1000);
+
+        document.getElementById('searchPartBox').addEventListener('keydown', function(e) { if (e.key === 'Enter') { e.preventDefault(); doPartSearch(); } });
+        document.getElementById('searchCustomerBox').addEventListener('keydown', function(e) { if (e.key === 'Enter') { e.preventDefault(); doCustomerSearch(); } });
+        document.getElementById('searchInvoiceBox').addEventListener('keydown', function(e) { if (e.key === 'Enter') { e.preventDefault(); doInvoiceSearch(); } });
+    </script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js" integrity="sha384-YvpcrYf0tY3lHB60NNkmXc5s9fDVZLESaAA55NDzOxhy9GkcIdslK1eN7N6jIeHz" crossorigin="anonymous"></script>
+</body>
+</html>

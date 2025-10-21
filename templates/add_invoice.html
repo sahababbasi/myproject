@@ -1,0 +1,708 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <title>ثبت فاکتور - مدیریت فروش</title>
+    <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.9.3/html2pdf.bundle.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+
+    <style>
+        @import url('https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-Variable-font-face.css');
+        body { font-family: 'Vazirmatn', sans-serif; background-color: #f3f4f6; }
+        .sidebar { transition: width 0.3s; }
+        
+        .invoice-container { 
+            max-width: 800px; margin: 20px auto; padding: 25px; border: 1px solid #ccc; background-color: white; 
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1); border-radius: 8px;
+        }
+
+        /* --- تغییرات در هدر فاکتور --- */
+        .invoice-header-new { 
+            display: flex; 
+            justify-content: space-between; 
+            align-items: center; 
+            border-bottom: 2px solid #374151; 
+            padding-bottom: 10px; 
+            margin-bottom: 20px; 
+        }
+
+        .header-left-new { 
+            flex-basis: 25%; 
+            text-align: right; 
+        }
+        
+        .header-center-new { 
+            flex-basis: 50%; 
+            text-align: center; 
+        }
+        
+        .header-right-new { 
+            flex-basis: 25%; 
+            text-align: left; 
+            font-size: 0.9em;
+        }
+        
+        .company-name-centered { 
+            font-size: 1.8em; 
+            font-weight: 900; 
+            color: #1f2937; 
+            margin: 0; 
+        }
+
+        #seller-logo-new { 
+            max-width: 120px; 
+            height: auto; 
+            object-fit: contain; 
+            margin: 0;
+        } 
+        
+        /* --- تغییرات در باکس مشخصات خریدار (رفع ایراد ۱: تکرار اطلاعات) --- */
+        .buyer-box { 
+            border: 2px solid #1f2937; 
+            padding: 10px; 
+            margin-bottom: 20px; 
+            border-radius: 5px; 
+            width: 90%; 
+            margin-right: auto;
+            margin-left: auto;
+        }
+        .buyer-row { 
+            display: flex; 
+            align-items: center; 
+            margin: 5px 0; 
+        }
+        /* تنظیم عرض ثابت برای لیبل‌های قوی */
+        .buyer-row strong { 
+            min-width: 90px; 
+            display: inline-block; 
+            font-weight: bold; 
+            flex-shrink: 0;
+            text-align: right;
+        }
+        /* استایل ورودی‌ها */
+        .buyer-box input { 
+            border: none; 
+            border-bottom: 1px dashed #6b7280; 
+            padding: 0 5px; 
+            text-align: right; 
+            font-size: 0.9em; 
+            flex-grow: 1; 
+            margin-left: 10px;
+            display: inline-block; 
+        }
+        /* استایل نمایش مقدار در حالت چاپ (در حالت عادی مخفی است) */
+        .buyer-value { 
+            font-weight: bold; 
+            display: none; 
+            border-bottom: 1px solid #000;
+            flex-grow: 1;
+            padding: 0 5px;
+            font-size: 0.9em;
+        } 
+
+        /* --- بهینه سازی جدول --- */
+        .invoice-table { 
+            width: 100%; 
+            border-collapse: collapse; 
+            margin-top: 10px; 
+            font-size: 0.85em; 
+        }
+        .invoice-table th, .invoice-table td { 
+            border: 1px solid #d1d5db; 
+            padding: 5px; 
+            text-align: center; 
+        }
+        .invoice-table input { 
+            border: none; 
+            width: 100%; 
+            text-align: center; 
+            padding: 0; 
+            background: transparent; 
+            font-size: 1em; 
+        }
+        
+        tfoot .totals-row td { 
+            font-size: 1.1em; 
+            padding: 8px; 
+        }
+        
+        /* --- بخش توضیحات --- */
+        .invoice-notes-box {
+            margin-top: 20px;
+            padding: 10px;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+        }
+        .invoice-notes-box textarea {
+            width: 100%;
+            border: 1px solid #d1d5db;
+            padding: 5px;
+            margin-top: 5px;
+            resize: vertical;
+            min-height: 40px;
+            font-size: 0.9em;
+        }
+
+        /* --- فوتر و امضاها --- */
+        .footer-signatures { 
+            display: flex; 
+            justify-content: space-between; 
+            margin-top: 40px; 
+            padding-top: 10px; 
+            border-top: 1px solid #1f2937; 
+            font-size: 0.85em; 
+        }
+        .signature-text {
+            margin-top: 25px; 
+        }
+
+        /* --- Media Print Optimization: تنظیمات A5 و رفع مشکلات چاپ --- */
+        @media print {
+            .sidebar, .controls, .change-seller-section, .main-content-area > h2 
+            { 
+                display: none !important; 
+            }
+            
+            .main-content-area {
+                padding: 0 !important;
+                margin: 0 !important;
+                width: 100% !important;
+                position: static !important;
+            }
+
+            @page { 
+                size: A5 portrait; 
+                margin: 0; 
+            } 
+            
+            body { 
+                zoom: 0.7; 
+                -webkit-print-color-adjust: exact;
+                width: 100%; 
+                height: 100%;
+                margin: 0;
+                padding: 0;
+                overflow: hidden !important; 
+            }
+
+            .invoice-container {
+                border: none; 
+                box-shadow: none; 
+                margin: 0; 
+                padding: 5mm; 
+                width: 100%;
+                max-width: 100%;
+            }
+
+            /* نمایش مقادیر خریدار در حالت چاپ */
+            .buyer-box input { display: none !important; }
+            .buyer-value { display: inline-block !important; } /* Span ها نمایش داده شوند */
+
+            /* نمایش مقادیر فاکتور و تاریخ */
+            #invoice-num-input, #invoice-date-input { display: none !important; }
+            #invoice-num-display, #invoice-date-display { display: inline !important; }
+        }
+    </style>
+</head>
+<body class="flex min-h-screen">
+    
+    <div class="sidebar w-72 bg-indigo-700 text-white shadow-2xl flex flex-col fixed top-0 right-0 h-full z-20">
+        <div class="p-6 border-b border-indigo-600">
+            <h1 class="text-3xl font-extrabold mb-1"><span class="text-red-300">مدیریت</span> <span class="text-white">فروش</span></h1>
+            <p class="text-sm text-indigo-200">ثبت فاکتور</p>
+        </div>
+        <nav class="p-6 flex-grow overflow-y-auto">
+            <a href="/" class="flex items-center p-3 mb-2 rounded-lg transition-colors hover:bg-indigo-600">
+                <span class="ml-2">🏠</span>
+                صفحه اصلی (جستجو)
+            </a>
+            <div class="mt-4 border-t border-indigo-600 pt-4">
+                <p class="text-sm font-semibold mb-2 text-indigo-300">عملیات جاری</p>
+                <a href="/add-customer" class="flex items-center p-3 mb-2 rounded-lg transition-colors hover:bg-indigo-600">
+                    <span class="ml-2">🧾</span> ثبت مشتری
+                </a>
+                <a href="/add-inventory" class="flex items-center p-3 mb-2 rounded-lg transition-colors hover:bg-indigo-600">
+                    <span class="ml-2">➕</span> افزودن قطعه
+                </a>
+                <a href="/add-inquiry" class="flex items-center p-3 mb-2 rounded-lg transition-colors hover:bg-indigo-600">
+                    <span class="ml-2">📋</span> استعلام
+                </a>
+                <a href="/add-invoice" class="flex items-center p-3 mb-2 rounded-lg bg-indigo-600 text-white hover:bg-indigo-600/70">
+                    <span class="ml-2">💵</span> ثبت فاکتور
+                </a>
+            </div>
+        </nav>
+        <div class="p-6 border-t border-indigo-600">
+            <a href="/logout" class="flex items-center p-3 mb-2 rounded-lg bg-red-600 text-white hover:bg-red-700/70">
+                <span class="ml-2">🚪</span> خروج از حساب
+            </a>
+        </div>
+    </div>
+    
+    <div class="flex-grow pt-8 pb-16 pr-80 px-8 main-content-area"> 
+
+        <h2 class="text-2xl font-bold mb-6 text-gray-800">صدور و ذخیره فاکتور</h2>
+        
+        <div class="controls bg-white p-4 rounded-lg shadow-md mb-6 flex justify-between items-center">
+            <div>
+                <button onclick="addRow()" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded transition">
+                    <i class="fas fa-plus"></i> افزودن ردیف
+                </button>
+                <button onclick="deleteLastRow()" class="bg-red-600 hover:bg-red-700 text-white font-bold py-2 px-4 rounded transition">
+                    <i class="fas fa-minus"></i> حذف ردیف آخر
+                </button>
+                <button onclick="previewInvoice()" class="bg-gray-500 hover:bg-gray-600 text-white font-bold py-2 px-4 rounded transition">
+                    <i class="fas fa-eye"></i> پیش‌نمایش (Toggle)
+                </button>
+                <button onclick="generatePDF()" class="bg-purple-600 hover:bg-purple-700 text-white font-bold py-2 px-4 rounded transition">
+                    <i class="fas fa-file-pdf"></i> خروجی PDF
+                </button>
+            </div>
+            
+            <button onclick="saveAndPrintInvoice()" class="bg-green-600 hover:bg-green-700 text-white font-extrabold py-3 px-6 rounded-xl shadow-lg transition transform hover:scale-105">
+                <i class="fas fa-save"></i> ذخیره و چاپ (A5)
+            </button>
+        </div>
+
+        <div class="change-seller-section bg-yellow-100 border border-yellow-400 p-4 rounded-lg mb-6 flex items-center justify-end">
+            <label for="seller-select" class="text-gray-700 ml-3 font-semibold">تغییر شرکت فروشنده:</label>
+            <select id="seller-select" onchange="changeSeller()" class="p-2 border border-yellow-500 rounded-md focus:outline-none focus:ring-2 focus:ring-yellow-600">
+                {% for name, details in settings['sellers'].items() %}
+                    <option value="{{ name }}" {% if name == settings['current_seller'] %}selected{% endif %}>{{ name }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        
+        <div class="invoice-container invoice-area" id="invoice-content">
+            <div class="invoice-header-new">
+                <div class="header-left-new">
+                    <img id="seller-logo-new" 
+                         src="{{ url_for('static', filename=settings['sellers'][settings['current_seller']]['لوگو']) }}" 
+                         alt="لوگوی شرکت" 
+                         onerror="this.onerror=null; this.src='{{ url_for('static', filename='logos/default_logo.png') }}';"
+                         style="max-width: 120px; height: auto; object-fit: contain;">
+                </div>
+
+                <div class="header-center-new">
+                    <div class="company-name-centered" id="seller-name">{{ settings['sellers'][settings['current_seller']]['نام'] }}</div>
+                    <hr style="border: 1px solid #000; margin: 5px 0;">
+                    <h3 style="text-align: center; font-size: 1.2em; font-weight: bold;">فاکتور فروش</h3>
+                </div>
+
+                <div class="header-right-new">
+                    <div class="mb-1 flex items-center justify-start">
+                        <strong class="w-20 flex-shrink-0">شماره فاکتور:</strong>
+                        <input type="text" id="invoice-num-input" value="{{ next_invoice_number }}" 
+                               class="border border-gray-300 p-1 rounded w-32 text-center" style="font-size: 1em;">
+                        <span id="invoice-num-display" style="display: none; font-weight: bold; width: 128px;" class="text-red-600 text-lg"></span>
+                    </div>
+                    <div class="flex items-center justify-start">
+                        <strong class="w-20 flex-shrink-0">تاریخ:</strong> 
+                        <input type="text" id="invoice-date-input" value="{{ jdatetime.date.today().strftime('%Y/%m/%d') }}" 
+                               class="border border-gray-300 p-1 rounded w-32 text-center" style="font-size: 1em;">
+                        <span id="invoice-date-display" style="display: none; font-weight: bold; width: 128px;"></span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="buyer-box">
+                <p class="text-md font-bold mb-2 text-gray-700">مشخصات خریدار:</p>
+                
+                <div class="buyer-row flex-wrap">
+                    <strong style="min-width: 90px;">نام:</strong> 
+                    <input type="text" id="buyer-name" placeholder="نام خریدار" data-field="نام مشتری" style="max-width: 250px;">
+                    <span class="buyer-value"></span> <strong style="min-width: 100px; margin-right: 20px;">شماره تماس:</strong> 
+                    <input type="text" id="buyer-phone" placeholder="شماره تماس" data-field="شماره تماس" style="max-width: 200px;">
+                    <span class="buyer-value"></span> </div>
+
+                <div class="buyer-row">
+                    <strong style="min-width: 90px;">نشانی:</strong> 
+                    <input type="text" id="buyer-address" placeholder="نشانی" data-field="آدرس" style="width: 100%;">
+                    <span class="buyer-value"></span> </div>
+            </div>
+
+            <table class="invoice-table" id="invoice-table">
+                <thead>
+                    <tr>
+                        <th style="width: 5%;">ردیف</th>
+                        <th style="width: 50%;">شرح (نام قطعه)</th>
+                        <th style="width: 10%;">تعداد</th>
+                        <th style="width: 15%;">قیمت واحد (ریال)</th>
+                        <th style="width: 20%;">قیمت کل (ریال)</th>
+                    </tr>
+                </thead>
+                <tbody>
+                </tbody>
+                <tfoot>
+                    <tr class="totals-row">
+                        <td colspan="4" class="text-right">مبلغ کل فاکتور:</td>
+                        <td id="total-amount" class="row-total text-red-700 text-2xl">۰</td>
+                    </tr>
+                </tfoot>
+            </table>
+
+            <div class="invoice-notes-box">
+                <label for="invoice-description-textarea" class="font-bold">توضیحات:</label>
+                <textarea id="invoice-description-textarea" placeholder="توضیحات خاص فاکتور (مثل نحوه تسویه، شرایط گارانتی و...)" rows="2"></textarea>
+                <input type="hidden" id="invoice-notes-hidden" data-field="توضیحات" value="">
+            </div>
+
+            <div class="footer-signatures">
+                <div class="footer-info-box">
+                    <p><strong>نشانی شرکت:</strong> <span id="seller-address-footer">{{ settings['sellers'][settings['current_seller']]['آدرس'] }}</span></p>
+                    <p><strong>شماره تماس شرکت:</strong> <span id="seller-phone-footer">{{ settings['sellers'][settings['current_seller']]['تلفن'] }}</span></p>
+                </div>
+                <div class="text-center">
+                    <p class="signature-text">امضا خریدار:</p> 
+                </div>
+                <div class="text-center">
+                    <p class="signature-text">امضا فروشنده:</p> 
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            addRow();
+            // مقداردهی اولیه فیلدهای نمایش در حالت عادی
+            document.getElementById('invoice-num-display').textContent = document.getElementById('invoice-num-input').value;
+            document.getElementById('invoice-date-display').textContent = document.getElementById('invoice-date-input').value;
+        });
+        
+        function formatNumber(number) {
+            return new Intl.NumberFormat('fa-IR').format(Math.round(number));
+        }
+        
+        // --- مدیریت جدول و محاسبات ---
+        function updateRowNumbers() {
+            var tableBody = document.querySelector('#invoice-table tbody');
+            for (var i = 0; i < tableBody.rows.length; i++) {
+                tableBody.rows[i].cells[0].textContent = i + 1;
+            }
+        }
+        
+        function addRow() {
+            var tableBody = document.querySelector('#invoice-table tbody');
+            var row = tableBody.insertRow();
+            
+            row.innerHTML = '<td></td>' + 
+                '<td><input type="text" placeholder="شرح قطعه" class="item-description p-1"></td>' +
+                '<td><input type="number" value="0" min="0" oninput="calculateTotal()" class="item-quantity p-1"></td>' +
+                '<td><input type="number" value="0" min="0" oninput="calculateTotal()" class="item-price p-1"></td>' +
+                '<td class="row-total">۰</td>';
+            
+            updateRowNumbers();
+            calculateTotal(); 
+        }
+
+        function deleteLastRow() {
+             var tableBody = document.querySelector('#invoice-table tbody');
+             if (tableBody.rows.length > 1) { 
+                 tableBody.deleteRow(tableBody.rows.length - 1);
+                 updateRowNumbers();
+                 calculateTotal();
+             } else {
+                var row = tableBody.rows[0];
+                if (row) {
+                    var descriptionInput = row.cells[1].querySelector('.item-description');
+                    var quantityInput = row.cells[2].querySelector('.item-quantity');
+                    var priceInput = row.cells[3].querySelector('.item-price');
+
+                    if (descriptionInput) descriptionInput.value = '';
+                    if (quantityInput) quantityInput.value = '0';
+                    if (priceInput) priceInput.value = '0';
+                    calculateTotal();
+                }
+             }
+        }
+
+        function getGrandTotal() {
+            var tableBody = document.querySelector('#invoice-table tbody');
+            var grandTotal = 0;
+            
+            for (var i = 0; i < tableBody.rows.length; i++) {
+                var row = tableBody.rows[i];
+                var quantityInput = row.cells[2].querySelector('.item-quantity');
+                var unitPriceInput = row.cells[3].querySelector('.item-price');
+
+                var quantity = quantityInput ? parseFloat(quantityInput.value) || 0 : 0;
+                var unitPrice = unitPriceInput ? parseFloat(unitPriceInput.value) || 0 : 0;
+                
+                var rowTotal = quantity * unitPrice;
+                
+                row.cells[4].textContent = formatNumber(rowTotal);
+                grandTotal += rowTotal;
+            }
+            return grandTotal;
+        }
+
+        function calculateTotal() {
+            var grandTotal = getGrandTotal();
+            document.getElementById('total-amount').textContent = formatNumber(grandTotal);
+        }
+
+        // --- مدیریت شرکت فروشنده - بدون تغییر در منطق ---
+        async function changeSeller() {
+            var sellerName = document.getElementById('seller-select').value;
+            try {
+                var response = await fetch('/update_seller', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ seller_name: sellerName })
+                });
+
+                if (response.status === 401) { alert('لطفاً برای ادامه مجدداً وارد شوید.'); window.location.href = '/login'; return; }
+                
+                var result = await response.json();
+                if (result.success) {
+                    var details = result.details;
+                    
+                    document.getElementById('seller-logo-new').src = result.logo_url;
+                    document.getElementById('seller-name').textContent = details.نام;
+                    
+                    document.getElementById('seller-address-footer').textContent = details.آدرس;
+                    document.getElementById('seller-phone-footer').textContent = details.تلفن;
+                    
+                } else {
+                    alert('خطا در تغییر شرکت: ' + result.message);
+                }
+            } catch (error) {
+                 console.error('Error changing seller:', error);
+                 alert('خطای شبکه در تغییر شرکت.');
+            }
+        }
+        
+        // --- توابع ذخیره و چاپ با اعمال تغییرات در فیلدها ---
+
+        function collectInvoiceData() {
+            var tableBody = document.querySelector('#invoice-table tbody');
+            var items = [];
+            
+            for (var i = 0; i < tableBody.rows.length; i++) {
+                var row = tableBody.rows[i];
+                
+                var descriptionInput = row.cells[1] ? row.cells[1].querySelector('.item-description') : null;
+                var quantityInput = row.cells[2] ? row.cells[2].querySelector('.item-quantity') : null;
+                var unitPriceInput = row.cells[3] ? row.cells[3].querySelector('.item-price') : null;
+
+                var description = descriptionInput ? descriptionInput.value.trim() : '';
+                var quantity = quantityInput ? quantityInput.value : '0';
+                var unitPriceValue = unitPriceInput ? parseFloat(unitPriceInput.value) : 0;
+                var totalText = row.cells[4] ? row.cells[4].textContent : '۰';
+                
+                if (description.length > 0 || unitPriceValue > 0) {
+                    items.push({
+                        description: description,
+                        quantity: quantity,
+                        unit_price: unitPriceValue.toString(), 
+                        total: totalText
+                    });
+                }
+            }
+            
+            var grandTotalText = document.getElementById('total-amount').textContent; 
+            var invoiceNumber = document.getElementById('invoice-num-input').value.trim(); 
+            var invoiceDate = document.getElementById('invoice-date-input').value.trim(); 
+
+            return {
+                شماره_فاکتور: invoiceNumber,
+                تاریخ: invoiceDate,
+                نام_مشتری: document.getElementById('buyer-name').value.trim(),
+                شماره_تماس: document.getElementById('buyer-phone').value.trim(),
+                آدرس: document.getElementById('buyer-address').value.trim(),
+                توضیحات: document.getElementById('invoice-description-textarea').value.trim(), 
+                قیمت_کل: grandTotalText,
+                اقلام_فاکتور: items
+            };
+        }
+
+        async function saveInvoice(invoiceData) {
+            try {
+                var response = await fetch('/save-invoice', { 
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(invoiceData)
+                });
+                
+                if (response.status === 401) { alert('لطفاً برای ذخیره مجدداً وارد شوید.'); window.location.href = '/login'; return false; }
+                
+                var result = await response.json();
+                return result.success;
+            } catch (error) {
+                console.error('Error in saveInvoice:', error);
+                alert('خطای شبکه یا سرور در هنگام ذخیره فاکتور.');
+                return false;
+            }
+        }
+        
+        // تابع اصلاح شده برای چاپ (اصلاحات نهایی برای PDF)
+        function cleanupInputs(element) {
+            
+            // 1. فیلدهای ورودی خریدار و نمایش مقدار آن‌ها
+            element.querySelectorAll('.buyer-row input').forEach(function(input) {
+                var nextSibling = input.nextElementSibling;
+                if (nextSibling && nextSibling.classList.contains('buyer-value')) {
+                    // کپی مقدار Input به Span
+                    nextSibling.textContent = input.value.trim();
+                    // مخفی کردن Input
+                    input.style.display = 'none';
+                    // نمایش Span (مهم برای PDF)
+                    nextSibling.style.display = 'inline-block'; 
+                }
+            });
+            
+            // 2. فیلد توضیحات
+            var descTextarea = document.getElementById('invoice-description-textarea');
+            var descHidden = document.getElementById('invoice-notes-hidden');
+            descHidden.value = descTextarea.value.trim(); 
+            descTextarea.style.display = 'none';
+            
+            var descSpan = document.createElement('span');
+            descSpan.textContent = descHidden.value;
+            descSpan.style.display = 'block';
+            descSpan.style.fontWeight = 'bold';
+            descSpan.id = 'temp-desc-span';
+            document.querySelector('.invoice-notes-box').appendChild(descSpan);
+            
+            // 3. جایگزینی فیلدهای ورودی جدول با مقدار متنی (Span موقت)
+            element.querySelectorAll('.invoice-table input').forEach(function(input) {
+                var tempValue = input.value;
+                input.outerHTML = '<span class="temp-value" style="display:inline; font-weight:bold;">' + tempValue + '</span>';
+            });
+
+            // 4. تاریخ و شماره فاکتور: نمایش مقدار متنی به جای فیلد
+            document.getElementById('invoice-date-display').textContent = document.getElementById('invoice-date-input').value;
+            document.getElementById('invoice-num-display').textContent = document.getElementById('invoice-num-input').value;
+            
+            document.getElementById('invoice-date-input').style.display = 'none';
+            document.getElementById('invoice-num-input').style.display = 'none';
+            
+            // **اطمینان از نمایش Spanها در هدر برای PDF**
+            document.getElementById('invoice-date-display').style.display = 'inline';
+            document.getElementById('invoice-num-display').style.display = 'inline';
+        }
+
+        // تابع اصلاح شده برای بازگردانی
+        function restoreInputs(element) {
+            
+            // 1. بازگرداندن فیلدهای خریدار
+            element.querySelectorAll('.buyer-row input').forEach(function(input) {
+                input.style.display = 'inline-block';
+            });
+            element.querySelectorAll('.buyer-value').forEach(function(span) {
+                span.style.display = 'none'; 
+            });
+            
+            // 2. بازگرداندن فیلد توضیحات
+            var descTextarea = document.getElementById('invoice-description-textarea');
+            descTextarea.style.display = 'block';
+            var descSpan = document.getElementById('temp-desc-span');
+            if (descSpan) descSpan.remove();
+
+            // 3. بازگرداندن فیلدهای جدول (جایگزین کردن Span با Input)
+            element.querySelectorAll('.temp-value').forEach(function(span) {
+                var cellIndex = span.parentNode.cellIndex;
+                var isPriceOrQuantity = cellIndex === 2 || cellIndex === 3;
+                var className = cellIndex === 3 ? 'item-price' : cellIndex === 2 ? 'item-quantity' : 'item-description';
+                
+                var input = document.createElement('input');
+                input.type = isPriceOrQuantity ? 'number' : 'text';
+                input.value = span.textContent.replace(/,/g, ''); 
+                input.className = className + ' p-1'; 
+                if (isPriceOrQuantity) {
+                    input.oninput = calculateTotal; 
+                    input.setAttribute('min', '0');
+                }
+                span.parentNode.replaceChild(input, span);
+            });
+            
+            // 4. بازگرداندن تاریخ و شماره فاکتور
+            document.getElementById('invoice-date-display').style.display = 'none';
+            document.getElementById('invoice-num-display').style.display = 'none';
+            document.getElementById('invoice-date-input').style.display = 'inline-block';
+            document.getElementById('invoice-num-input').style.display = 'inline-block';
+            
+            // 5. بازنشانی محاسبات (برای اطمینان)
+            calculateTotal();
+        }
+
+        async function saveAndPrintInvoice() {
+            var element = document.getElementById('invoice-content');
+            
+            try {
+                var invoiceData = collectInvoiceData();
+
+                if (!invoiceData.نام_مشتری || invoiceData.اقلام_فاکتور.length === 0) {
+                    alert('لطفاً نام مشتری و حداقل یک قلم فاکتور (با شرح یا قیمت) را وارد کنید.');
+                    return;
+                }
+
+                // 1. ذخیره در سرور
+                var success = await saveInvoice(invoiceData);
+
+                if (success) {
+                    alert('فاکتور شماره ' + invoiceData.شماره_فاکتور + ' با موفقیت ذخیره شد. اکنون چاپ انجام می‌شود.');
+                    
+                    // 2. آماده‌سازی برای چاپ (تبدیل input به span)
+                    cleanupInputs(element);
+                    
+                    // 3. اجرای دستور چاپ
+                    window.print();
+                    
+                    // 4. بازگرداندن اینپوت‌ها و رفرش
+                    setTimeout(function() {
+                        restoreInputs(element);
+                        // رفرش کردن برای به‌روزرسانی شماره فاکتور
+                        window.location.reload(); 
+                    }, 500); 
+
+                } else {
+                    alert('خطا در ذخیره فاکتور در سرور. لطفاً لاگ سرور را بررسی کنید.');
+                }
+            } catch (error) {
+                console.error('Error during saveAndPrintInvoice:', error);
+                alert('یک خطای ناشناخته در جاوا اسکریپت رخ داد.');
+            }
+        }
+        
+        function previewInvoice() {
+            var content = document.getElementById('invoice-content');
+            content.classList.toggle('hidden');
+        }
+        
+        // توابع PDF (با اصلاح نهایی برای نمایش اطلاعات مشتری و هدر)
+        function generatePDF() {
+            var element = document.getElementById('invoice-content');
+            
+            // 1. آماده‌سازی محتوا برای PDF (تبدیل Input به Span)
+            cleanupInputs(element); 
+
+            // پنهان کردن کنترل‌ها
+            document.querySelector('.controls').classList.add('hidden');
+            document.querySelector('.change-seller-section').classList.add('hidden');
+            
+            // 2. تولید PDF
+            html2pdf(element, {
+                margin: 10,
+                filename: 'فاکتور-' + document.getElementById('invoice-num-display').textContent + '.pdf',
+                image: { type: 'jpeg', quality: 0.98 },
+                html2canvas: { 
+                    scale: 2, 
+                    logging: false, 
+                    dpi: 192, 
+                    letterRendering: true,
+                    useCORS: true 
+                },
+                jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' } // A4 برای PDF
+            }).then(function() {
+                // 3. بازگرداندن Inputها و نمایش کنترل‌ها پس از اتمام PDF
+                restoreInputs(element); 
+                document.querySelector('.controls').classList.remove('hidden');
+                document.querySelector('.change-seller-section').classList.remove('hidden');
+            });
+        }
+    </script>
+</body>
+</html>

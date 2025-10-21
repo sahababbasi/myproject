@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <title>موجودی انبار - Auto Hyundai</title>
+  <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Vazirmatn', sans-serif;
+    }
+  </style>
+</head>
+<body class="bg-gray-100 min-h-screen">
+  <div class="text-center py-6">
+    <h1 class="text-4xl font-bold mb-2"><span class="text-red-600">Auto</span> <span class="text-blue-600">Hyundai</span></h1>
+    <h2 class="text-lg text-gray-700">موجودی انبار</h2>
+  </div>
+
+  <div class="flex flex-col items-center">
+    <div class="relative w-full max-w-2xl px-4">
+      <input id="searchBox" type="text" placeholder="جستجوی کد فنی..." class="w-full p-4 text-xl rounded-xl border border-gray-300 pr-12" />
+      <button onclick="doSearch()" class="absolute inset-y-0 right-0 flex items-center px-3 text-white bg-blue-600 rounded-r-xl hover:bg-blue-700 transform transition-transform duration-200 hover:scale-105">
+       🔍
+    </button>
+  </div>
+
+
+    <div id="results" class="mt-10 w-full max-w-4xl space-y-4 px-4"></div>
+  </div>
+
+  <div class="fixed bottom-4 left-4">
+    <a href="/add-inventory" class="flex items-center bg-green-600 text-white px-4 py-2 rounded-xl hover:bg-green-700 transform transition-transform duration-200 hover:scale-105">
+      ➕ افزودن قطعه
+    </a>
+  </div>
+
+  <div class="fixed bottom-4 right-4">
+    <a href="/add-inquiry" class="flex items-center bg-yellow-600 text-white px-4 py-2 rounded-xl hover:bg-yellow-700 transform transition-transform duration-200 hover:scale-105">
+      📋 استعلام
+    </a>
+  </div>
+
+  <script>
+    async function doSearch() {
+      const code = document.getElementById('searchBox').value;
+      const res = await fetch('/search', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({ code })
+      });
+
+      const data = await res.json();
+      const container = document.getElementById('results');
+      container.innerHTML = '';
+
+      if (data.inventory.length > 0) {
+        container.innerHTML += `<h3 class="text-2xl font-bold">📦 موجودی انبار</h3>`;
+        data.inventory.forEach(item => {
+          container.innerHTML += `
+            <div class="bg-green-100 border border-green-400 rounded-xl p-4">
+              <p><strong>کد فنی:</strong> ${item['کد فنی']}</p>
+              <p><strong>اصالت:</strong> ${item['اصالت']}</p>
+              <p><strong>تعداد:</strong> ${item['تعداد']}</p>
+              <p><strong>قیمت خرید:</strong> ${item['قیمت خرید']}</p>
+              <p><strong>حداقل قیمت فروش:</strong> ${(item['قیمت خرید'] * 1.25).toLocaleString()}</p>
+              <p><strong>مکان:</strong> ${item['مکان']}</p>
+              <p><strong>مالک:</strong> ${item['مالک']}</p>
+              <p><strong>توضیحات:</strong> ${item['توضیحات']}</p>
+            </div>
+          `;
+        });
+      }
+
+      if (data.inquiries.length > 0) {
+        container.innerHTML += `<h3 class="text-2xl font-bold mt-6">📑 استعلام‌ها</h3>`;
+        data.inquiries.forEach(item => {
+          container.innerHTML += `
+            <div class="bg-yellow-100 border border-yellow-400 rounded-xl p-4">
+              <p><strong>کد فنی:</strong> ${item['کد فنی']}</p>
+              <p><strong>تاریخ:</strong> ${item['تاریخ'].split('T')[0]}</p>
+              <p><strong>فروشنده:</strong> ${item['فروشنده']}</p>
+              <p><strong>قیمت:</strong> ${item['قیمت']}</p>
+              <p><strong>برند:</strong> ${item['برند']}</p>
+            </div>
+          `;
+        });
+      }
+
+    if (data.inventory.length === 0 && data.inquiries.length === 0) {
+      container.innerHTML = '<p class="text-center text-gray-500">نتیجه‌ای یافت نشد.</p>';
+    }
+  }
+
+  // اینجا گوش می‌کنیم به کلید Enter روی input سرچ
+  document.getElementById('searchBox').addEventListener('keydown', function(e) {
+    if (e.key === 'Enter') {
+      e.preventDefault();  // جلوگیری از رفرش صفحه
+      doSearch();
+    }
+  });
+ </script>
+</body>
+</html>
